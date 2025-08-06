@@ -39,10 +39,10 @@ The major selling point of database systems is that the metadata resides on the 
 |Advantages|Disadvantages|
 |----------|-------------|
 |Programs are unaffected when the physical details of where the data is stored changes.|Placing a DBMS in between the application program and the data slows down operations on that data.|
-|Portability across platforms is easy as long as the DBMS used by the first platform is also available on the second. Generally, you don't need to change the programs at all to accomodate various platforms.|Databases take up more space on disk storage than the same amount of data would take up in a flat file system. This is due to the fact that metadata is stored along with data.|
+|Portability across platforms is easy as long as the DBMS used by the first platform is also available on the second. Generally, you do not need to change the programs at all to accomodate various platforms.|Databases take up more space on disk storage than the same amount of data would take up in a flat file system. This is due to the fact that metadata is stored along with data.|
 
 ### 1.1.4 WHICH TYPE OF ORGANIZATION IS BETTER?
-The answer is not quite so simple. To change to a more modern database system requires rewriting all applications from scratch and reorganizing all the data. As a result, legacy flat file systems continue to exist because switching isn't feasible. 
+The answer is not quite so simple. To change to a more modern database system requires rewriting all applications from scratch and reorganizing all the data. As a result, legacy flat file systems continue to exist because switching is not feasible. 
 
 ## 1.2 DATABASES, QUERIES AND DABATASE APPLICATIONS
 A flat file system is not really very much like a haystack, but it does lack structure - in order to find a particular record in such a file, you must use tools that lie outside of the file itself.
@@ -96,7 +96,7 @@ Many-to-many relatioships are not handled cleanly in hierarchical databases.
 
 A great strength of the hierarchical model is its high performance. Because relationships between entitities are simple and direct, retrievals from a hierarchical database are set up to take advantages of the way the data is structured can be very fast. 
 
-It's difficult to change the structure of a hierarchical database to address new requirements. This structural rigidity is the greatest weakness of the hierarchical model. Another problem with the hierarchical model is that it requires a lot of redundancy[^1].
+it is difficult to change the structure of a hierarchical database to address new requirements. This structural rigidity is the greatest weakness of the hierarchical model. Another problem with the hierarchical model is that it requires a lot of redundancy[^1].
 
 Even more damaging than the wasted  space from redundant data is the possibility of data corruption. Whenever multiple copies of the same data exist in a database, there is the potential for modification anomalies.
 
@@ -152,9 +152,9 @@ Over and above the original rules, in 1990, Codd added one more rule:
 The architecture of a relational database is such that it is much easier to restructure a relational database than it is to restructure either a hierarchical or network database. 
 
 ### 1.3.5 THE OBJECT-ORIENTED DATABASE MODEL
-> Defn. The *object-oriented database model* accommodates the storage of types of data that don't easily fit into the categories handled by relational databases.
+> Defn. The *object-oriented database model* accommodates the storage of types of data that do not easily fit into the categories handled by relational databases.
 
-The OODBMSs were developed primarily to handle nontext, nonnumeric data such as graphical objects. A relational DBMS typically doesn't do a good job with such (so-called complex) data types. An OODBMS uses the same data model as object-oriented programming languages (e.g. Java, C++ and C\#) and works well with such languages.
+The OODBMSs were developed primarily to handle nontext, nonnumeric data such as graphical objects. A relational DBMS typically does not do a good job with such (so-called complex) data types. An OODBMS uses the same data model as object-oriented programming languages (e.g. Java, C++ and C\#) and works well with such languages.
 
 >Abbr. OODBMS: Object-oriented database management system
 
@@ -416,6 +416,7 @@ Microsft Access runs under any of the Microsoft Windows operating systems as wel
 Microsoft SQL Server is Microsoft’s entry into the enterprise database market. It runs only under one the various Microsft Windows operating systems. Unlike Microsoft Access, SQL Server requires a high level of expertise in order to use it at all. Users interact with SQL Server using T-SQL which adheres quite closely to the syntax of ISO/IEC standard SQL.
 
 >Abbr. T-SQL: Transact-SQL.
+
 ### 3.5.3 IBM DB2
 DB2 is a flexible product that runs on Windows and Linux PCs on the low end all the way to IBM’s largest mainframes. As with Microsft SQL Server, to use DB2 effectively, a developer must have received extensive training and considerable hands-on experience.
 
@@ -437,4 +438,98 @@ Another popular storage engine is the MyISAM storage engine, which is particular
 >Tip. Since the purchase of MySQL by Oracle, the original developers of MySQL have started a new open-source database project named MariaDB which is mostly a clone of MySQL with just a few feature difference.
 
 ### 3.5.7 POSTGRESQL  
-PostgreSQL is another open source DBMS and it is generally considered to be more robus                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   t than MySQL and more capable of supporting large enterprise-wide applications.
+PostgreSQL is another open source DBMS and it is generally considered to be more robust than MySQL and more capable of supporting large enterprise-wide applications.
+
+# CHAPTER 4 SQL AND THE RELATIONAL MODEL
+Although SQL was developed to work with a RDBMS, it is not entirely consistent with the relational model. However, it is close enough and in many cases, it even offers capabilities not present in the relational model. Certain important terms and concepts may have slightly different meanings in the (practical) SQL world as opposed to the (theoretical) relational database world. 
+
+## 4.1 SETS, RELATIONS, MULTISETS AND TABLES
+The relational model is based on the mathematical discipline know as *set theory*. 
+>Defn. In set theory, a *set* is defined as a collection of unique objects -- duplicates are not allowed.
+
+This carries over to the relational model.
+>Def. A *relation* is defined as a collection of unique objects called *tuples* -- no duplicates are allowed among tuples.
+
+In SQL, the equivalent of a relation is a table. However, tables are not exactly relations, in that tables can have duplicate rows. Tables in relational database are not modeled on the sets of set theory but rather on *multisets* which are similar to sets except they allow duplicate objects.
+
+Although a relation is not exactly the same thing as a table, the terms are often used interchangeably. The attributes and tuples of a relation are strictly equivalent to the columns and rows of a table.
+
+Formally, an SQL relation is a two-dimensional table that has the following characteristics:
+- Every cell in the table contains a single value, if it contains any value at all. Repeated groups and arrays are not allowed as values.
+- All the entries in any column muyst be of the same kind.
+- Each column has a unique name.
+- The order of the columns does not matter.
+- The order of the rows does not matter.
+- No two rows may be identical.
+
+If and only if a table meets all these criteria, it is a relation. If a table fails to meet one or more of the criteria, it is still a table in the loose sense but it is not a relation.
+
+## 4.2 FUNCTIONAL DEPENDENCIES
+Functional dependencies are relationships between or among attributes. 
+>E.g. If you know a customer's zip code, the state can be obtained by a simple lookup because each zip code resides in one and only one state. 
+
+This means the attribute STATE is *functionally dependent* on ZIPCODE or that ZIPCODE *determines* STATE. ZIPCODE is called a *determinant* because it determines the value of another attribute. You denote functional dependencies as follows:
+```
+ZIPCODE --> STATE
+``` 
+
+A group of attributes may act as determinant:
+```
+(QUANTITY, PRICE) --> EXTPRICE
+```
+## 4.3 KEYS
+>Defn. A *key* is an attribute (or group of attributes) that unqiuely identifies a tuple in a relation.
+
+How can you reliably tell what is a key and what is not? Ask the users. The relations you build are models of the mental image that the users have of the system they are dealing with. 
+
+>N.B. Is it possible for a relation to exist that has no key? By definition, the answer is no. Every relation must have a key. One of the characteristics of a relation is that now two rows may be exactly the same. That means that you are always able to distinguish rows from each other, although you may have to include all the relation's attributes in the key to do it.
+
+## 4.4 VIEWS
+Although the most fundamental constituent of a relational database is undoubtedly the table, another important concept is that of the virtual table or *view*. Unlike an ordinary table, a view has now physical existence until it is called upon in a query. There is no place on disk where the rows in the view are stored. The view exists only in the metadata as a definition.
+
+From theusers' viewpoint, a view looks just like a table. You can do almost everything to a view that you can do to a table. The major exception is that you cannot always update a view the same way you can update a table. The view may contain columsn that are the result of some arithmetic operation on the data in columns from the tables upon which the view is base. You cannot update a column that does not 
+exist in your permanent storge device. Despite this limitation, views, after they are formulated, can save you considerable work: you do not need to code the same complex query every time you want to pull data from multiple tables. Create the view once and then use it every time you need it. 
+
+## 4.5 USERS
+The users are an important part of any database system. Without the users, no data would be written into the system, no data would be manipulated, and no results would be displayed. To assure that only the people who meet your standards have access to the database system, you should have a robust security system that enables authorized users to do their job and at the same time prevents access to everyone else.
+
+## 4.6 PRIVILEGES
+A good security system not only keeps outunauthorized users, but also provides authorized users with access privileges tailored to their needs. One way of handling privileges is to assign every authorized user an authorization ID.
+
+A second way to assign privileges is with roles, which were introduced in SQL:1999. *Roles* is simply a way for you to assign the same privileges to multiple people, and they are particularly valuable in large organizations where a number of people have essentially the same job and thus the same need for data.
+
+## 4.7 SCHEMAS
+Relational database applications typically use multiple tables. As a database grows to support multiple applications, it becomes more and more likely that an application developer will try to give one of their tables the same as a table that already exists in the database. To get around this problem, SQL has hierarchical namespace structure. A developer can define their tables as being member of a *schema*.
+
+___
+#### THE RELATIONAL DATABASE HIERARCHY
+- **Catalogs**: a database catalog comes into play only in large, complex databases that have multiple schemas.
+- **Schemas**: a database schema contains metadata. This metdata includes definitions of tables, views, value ranges, indexes, users and user groups. 
+- **Tables**: a database table is a set of elements organized as a two-dimensional table with horizontal rows and vertical columns.
+- **Columns**: a column is a component of a database table.
+___
+
+>E.g. A DBMS that has a schema for testing, one for QA and one production.
+
+## 4.8 CATALOGS
+Organizations can be so big that if every developer had a schema for each of their applications, the number of schema itself could be a problem. Someone might inadvertently give a new schema the same name as an existing schema. to head off this possiblity, and additional level was added at the top of the namespace hierarchy. A *catalog* can contain multiple schemas, which in turn can contain multiple tables.
+
+## 4.9 CONNECTIONS, SESSIONS AND TRANSACTIONS
+A DBMS is typically divided into two main parts: a *client* side which interfaces with the user, and a *server* side which holds the data and operates on it. To operate on a database, a user must establish a *connection* between their client and the server that holds the data they want to access. You can do this with a CONNECT statement that specifies your authorization ID and names the server you want to connect to. (Most people would the DBMS' graphical user interface to connect to a server instead of using the SQL CONNECT statement.)
+
+>N.B. A *session* is the context in which a single user executes a sequence of SQL statements, using a single connection. A *user* can either be a person entering SQL statements at the client console, or a program running on the client machine.
+
+A *transaction* is a sequence of SQL statement that is atomic with respect to recovery.
+
+## 4.10 ROUTINES
+*Routines* are procedures, functions or methods that can be invoked either by and SQL CALL statement or by the host language program that the SQL code is operating with. *Methods* are a kind of function user in object-oriented programming.
+
+Routines enable SQL code to take advantage of calculations performed by the host language code and enables the host language code to take advantable of data operations performed by SQL code.
+
+- **Externally invoked routine**: a routine written in SQL code and residing in a module located on the client, which is invoked by the host language program.
+- **SQL-invoked routine**: a routine written in SQL code or the host language, residing in a module located on the server, which is invoked by SQL code.
+- **External routine**: a routine written in the host language, residing in a module located on the server, which is invoked by SQL code.
+- **SQL routine**: a routine written in SQL code, residing in a module located on either the server or the client, which is invoked by SQL code 
+
+## 4.11 PATHS
+A *path* in SQL, similar to a path in operating systems, tells the system in what order ot search locations ot find a routine that has been invoked. For a system with several schemas, the path tells the executing program where look first, where to look next, and so on, to find an invoked routine.
