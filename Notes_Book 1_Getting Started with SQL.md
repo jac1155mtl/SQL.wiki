@@ -61,12 +61,15 @@ If you could optimize only one operation performed on a collection of data, that
 
 Retrievals are performed by queries. A modern DBMS analyzes a query that is presented to it and decides how best to perform it.
 
-> THE FIRST DATABASE SYSTEM
-> ---
-> The first true database system IMS was developed by IBM in the 1960s in support of NASA's Apollo moon landing program. Flat file systems were out of the question.
+___
+##### THE FIRST DATABASE SYSTEM
+The first true database system IMS was developed by IBM in the 1960s in support of NASA's Apollo moon landing program. Flat file systems were out of the question.
 
 >Abbr. IMS: Information Management System.
+
 >Abbr. IBM: International Business Machines Corporation
+
+___
 
 ## 1.3 EXAMINING COMPETING DATABASE MODELS
 
@@ -533,3 +536,469 @@ Routines enable SQL code to take advantage of calculations performed by the host
 
 ## 4.11 PATHS
 A *path* in SQL, similar to a path in operating systems, tells the system in what order ot search locations to find a routine that has been invoked. For a system with several schemas, the path tells the executing program where look first, where to look next, and so on, to find an invoked routine.
+
+# CHAPTER 5 KNOWING THE MAJOR COMPONENTS OF SQL
+You can view SQL as being divided into three distinct parts, each of which has a different function:
+- DDL: you can create and revise the structure (the metadata) of a database
+- DML: you can operate on the data contained in the database
+- DCL: you can maintain a database's security and reliability.
+
+> Abbr. DDL: Data Definition Language
+
+> Abbr. DML: Data Manipulation Language
+
+> Abbr. DCL: Data Control Language
+
+## 5.1 CREATING A DATABASE WITH DDL
+You use DDL to create a database and all its structural components, including tables, views, schemas and other objects. It is also the tool that you use to modify the structure of an existing database or destroy it after you no longer need it.
+
+### 5.1.1 THE CONTAINMENT HIERARCHY
+The structure of reational databased differs from the structure of other database models, such as the hierarchical model and the network model, but there is still a definite hierarchical aspect to the structure of a relational database [^1].
+
+[^1]: see Fig. 5-01.
+
+Not all databases use all the available levels but larger databases tend to use more of them.
+
+For small to moderately large databases, you need concern yourself only with tables and the columns they contain. Schemas and catalogs come into play only when you have multiple unrelated collections of tables in the same database.
+
+### 5.1.2 CREATING TABLES
+At its simplest, a database is a collection of two-dimensional tables, each of which has a collection of closely related attributes. The attributes are stored in columns of the tables. You can use the SQL CREATE statement to create a table, with its associated columns. You cannot create a table without also creating the columns. Later, using DML you can add ata to the table in the form of rows.
+
+### 5.1.3 SPECIFYING COLUMNS
+The two dimensions of a table are its columns and rows. Each *column* corresponds to a specific attribute of the entity being modeled. Each *row* contains one specific instance of the entity.
+
+```sql
+create table customer(                                              (1)
+    customerID  integer
+    ,firstName  char(15)
+    ,lastName   char(15)
+    ,street     char(30)
+    ,city       char(25)
+    ,region     char(25)
+    ,country    char(25)
+    ,phone      char(13)
+);
+```
+
+In the CREATE TABLE statement, you specify the name of each column and the *type* of data you want that column to contain (1). Spacing between statements elements does not matter to teh DBMS. It is just ot make reading the statement easier to humans.
+
+### 5.1.4 CREATING OTHER OBJECTS
+Tables are not the only things you can create with a CREATE statement. 
+
+#### VIEWS
+You create a view so that you can concentrate on some subset of a table, or alternatively on pieces of several tables. Some views draw selected columns from one table and they are *singe-table views*. Others, called *multitable views*, draw selected columns from multiple tables.
+
+##### SINGLE-TABLE VIEW
+The social committee chairperson needs the contact information for all employees but is not authorized to see anything else. You can create a view based on the EMPLOYEE table that includes only the information they need. 
+
+```sql
+create view emp_contact as
+    select  employee.firstName                                      (2)
+            ,employee.lastName
+            ,employee.street
+            ,employee.city
+            ,employee.state
+            ,employee.zip
+            ,employee.phone
+            ,employee.email
+    from employee
+;
+```
+
+The CREATE VIEW statement contains within it an embedded SELECT statement (2) to pull from the EMPLOYEE table only the columns desired. Now all you need to do is grant SELECT rights on the EMP_CONTACT view to the social committee chairperson. The right to look at the records in the EMPLOYEE table continues to be restricted to duly authorized personnel.
+
+Most implementations assume that if only one table is listed in the FROM clause, the colums being selecte are in that same table. You can save typing by eliminating the redundant references to the EMPLOYEE table.
+
+```sql
+create view emp_contact as
+    select  firstName
+            ,lastName
+            ,street
+            ,city
+            ,state
+            ,zip
+            ,phone
+            ,email
+    from employee
+;
+```
+
+> Warning. There is a danger in using the abbreviated format, however. A query may use a join operation to pull some information from this view and other information from another view or table. if the other view or table has a field with the same name, the database engine does not know which to use. It is always safe to use a fully qualified column name.
+
+##### MULTITABLE VIEW
+Although there are occasions when you might want to pull a subset of columns from a single table, a much more common scenario would be having to pull together selected information from multiple related tables and present the result in a single report. 
+
+Suppose that you have been tasked to creat an order entry system for a retail business. You can model thys system with and ER diagram[^2]. The entities relate to each other through the columns they have in common.  
+
+[^2]: see Fig. 5-02.
+
+##### CREATING VIEWS
+The first step in creating a view is to creat the tables upon which the view is based. 
+
+These tables are based on the entities and attributes in the ER model.
+
+```sql
+create table customer(
+    customerID      integer     primary key                         (3)
+    ,firstName      char(15)
+    ,lastName       char(15)    not null
+    ,street         char(30)
+    ,city           char(25)
+    ,state          char(25)
+    ,zipcode        char(25)
+    ,phone          char(13)
+);
+```
+
+The first column int he code contains attributes; the second column contains data types and the third column contains *constraints* - gatekeepers that keep out invalid data. For now, all you need to know is that good design practice requires that every table has a primary key (3). 
+
+Here is how you create the other tables:
+
+```sql
+create table product(
+    productID       integer     primary key
+    ,name           char(25)
+    ,description    char(30)
+    ,category       char(15)
+    ,vendorID       integer
+    ,vendorName     char(30)
+);
+
+create table invoice(
+    invoiceNumber   integer     primary key
+    ,customerID     integer
+    ,invoiceDate    date
+    ,totalSale      numeric(9,2)
+    ,totalRemitted  numeric(9,2)
+    ,formOfPayment  char(10)
+);
+
+create table invoice_line(
+    lineNumber      integer     primary key
+    ,invoiceNumber  integer
+    ,productID      integer
+    ,quantity       integer
+    ,salePrice      numeric(9,2)
+);
+```
+
+You can create a view containing data from multiple tables by joingin tables in pairs until you get the combination you want.
+
+Suppose you want a display showing the first and last names of all customers along with all the products they have bought:
+
+```sql
+create view cust_prod1 as
+    select customer.firstName
+            ,customer.lastName
+            ,invoice.InvoiceNumber
+    from customer
+        join invoice using (customerID)
+;
+
+create view cust_prod2 as
+    select cust_prod1.firstName
+            ,cust_prod1.lastName
+            ,invoice_line.productID
+    from cust_prod1
+        join invoice_line using (invoiceNumber)
+;
+
+create view cust_prod as
+    select cust_prod2.firstName
+            ,cust_prod2.lastName
+            ,product.name
+    from cust_prod2
+        join product using (productID)
+;
+```
+
+Fig. 5-03 shows the flow of information from the source tables to the final destination view. 
+
+There will be a row in the final view for every purchase. Customers who bough multiple items will be represented by multiple lines in CUST_PROD.
+
+#### SCHEMAS
+It makes sense to place table and views that are related to each other in the same schema.
+
+Do this with a CREATE SCHEMA statement (4).
+
+```sql
+create schema retail1;                                              (4)
+```
+
+There are a number of clauses that you can add to the CREATE SCHEMA statement specifying the owner of the schema and creating tables, views and other objects . However, you can create a schema as shown above, and create the tables and other objects that go into it later. If you do create a table later, you must specify which schema it belongs to (5):
+
+```sql
+create table retail1.customer(                                      (5)
+    customerID      integer     primary key
+    ,firstName      char(15)
+    ,lastName       char(15)    not null
+    ,street         char(30)
+    ,city           char(25)
+    ,state          char(25)
+    ,zipcode        char(25)
+    ,phone          char(13)
+);
+```
+
+#### DOMAINS
+A *domain* is the set of all values that a table's attributes can take on. Some implementations of SQL allow you to define domains within a CREATE SCHEMA statement. YOu can also define a domain iwth a standalone CREATE DOMAIN statement (6):
+
+```sql
+create domain color char(15)                                        (6)
+    check (value is "Red" or "White" or "Blue")
+;
+```
+
+When a table attribute is defined as the type COLOR, only Red, White and Blue will be accepted as legal values. This domain constraint on the COLOR attribute will apply to all tables and views in the schema that have a COLOR attribute. Domains can save you a lot of typing because you have to specify the domain constraint only once, rather than every time you define a corresponding table attribute.
+
+
+### 5.1.5 MODIFYING TABLES
+After you creat a table, coplete with a full set of attributes the SQL DDL gives you the tools to change what you have brought into existence with your original CREATE statement. The primary tool is the ALTER statement.
+
+```sql
+alter table customer
+    add column email char(50)
+;
+```
+
+This has the effect of adding anew column to the CUSTOMER table without affecting any of the existing columns. You can get rid of columns that are no long needed in a similar way
+
+```sql
+alter table customer
+    drop column email
+;
+```
+
+The ALTER TABLE statement also works for adding and dropping constraints.
+
+### 5.1.6 REMOVING TABLES AND OTHER OBJECTS
+It is really easy to get rid of tables, views and other things that you no longer want.
+
+```sql
+drop table customer;
+drop view emp_contact;
+drop column email;
+```
+
+> N.B. Actually, it is not *always* that easy to get rid of something. If two tables are related with a primary key/foreign key link, a referential integrity constraint may prevent you from dropping one of those tables.
+
+## 5.2 OPERATING ON DATA WITH DML
+DML is the part of SQL that operates on the data that inhabits that structure. There are four things that you want to do with data:
+- store the data in a structured way tha tmakes it easily retrievable
+- change the data that is stored
+- selectively retrieve information that responds to a need that you currently have
+- remove data from the database that is no longer needed
+
+Adding, updating, and deleting data are all relatively straightforward operations. Retrieving the exact information you want out of the vast store of data not relevant to your current need can be more complicated.
+
+### 5.2.1 RETRIEVING DATA FROM A DATABASE
+The one operation that you are sure to perform on a database more than any other is the retrieval of needed information. 
+
+The SQL SELECT statement is the primary tool for extracting whatever information you want. Because the SELECT statement query can return all the data that table contains, or it can be very discriminating and give you only what to specifically ask for. A SELECT query can also return selected results from multiple tables. 
+
+In its simplest form, a SELECT statement returns all the data in all the rows and column in whatever table you specify (7).
+
+```sql
+select product.* from product;                                      (7)
+```
+
+The asterisk is a wildcard character that means *everything*. 
+
+You can restrict the result set that is returned by specifying the columns you want to see (8) and by restricting the rows returned with a WHERE clause (9).
+
+```sql
+    select product.productID
+            ,product.productName
+            ,product.InStock                                        (8)
+    from product
+    where product.category = 'guitar'                               (9)
+;
+```
+
+> N.B. The above query is called an *ad hoc query* because it is something you can type in from your keyboard, execute and get an immediate answer. If it is a question that will be asked repeatedly, you should consider putting the preceding SQL code into a procedure that you can incorporate into an application program.
+
+### 5.2.2 ADDING DATA TO A TABLE
+#### ADDING DATA THE DULL AND BORING WAY (TYPING IT IN)
+The dullest and most boring way to enter data into a database is to enter one record at a time, using SQL INSERT statements. It works if you have no alternative way to enter the data.
+
+```sql
+insert into customer(
+    customerID
+    ,firstName
+    ,lastName
+    ,street
+    ,city
+    ,state
+    ,zipcode
+    ,phone
+)
+
+values(
+    :vcustid
+    ,'Abe'
+    ,'Lincoln'
+    ,'1600 Pennsylvania Avenue NW'
+    ,'Washington'
+    ,'DC'
+    ,'20500'
+    ,'202-555-1414'
+);
+```
+
+#### ADDING INCOMPLETE RECORDS
+Sometimes, you might want to add a record to a table before you have data for all the record's columns. As long as you have the primary key and data fo all the columns that have a NOT NULL or UNIQUE constraint, you can enter the record. You can enter such a partial record now and fill in the missing information later.
+
+```sql
+insert into customer(
+    customerID
+    ,firstName
+    ,lastName
+)
+
+values(
+    :vcustid
+    ,'Abe'
+    ,'Lincoln'
+);
+```
+
+> N.B. A NOT NULL constraint on a column raises if you (or you data entry person) leave that particular column blank. A UNIQUE constraint gets similarly upset if you enter a value into a field that duplicates an already existing value in that same field.
+
+#### ADDING DATA IN THE FASTEST AND MOST EFFICIENT WAY: BYPASSING TYPING ALTOGETHER
+Keying in a succession of SQL INSERT statements is the slowest and most tedious way to enter data into a database table. 
+
+In order to make the clerks' life easier, someone has to write programs that process the data coming in from keyboards, data entry pads and bar code scanners and sends it to a database. Those programs are typically written in a genral-purpose language and incorporate SQL statements that are then used in the actual "conversation" with the database.
+
+### 5.2.3 UPDATING DATA IN A TABLE
+For a database to be usefl, it must be capable of rapid change to match the rapidly changing piece of the world that it models.
+
+This means that in addition to add new record to a database table, you also need to be able to update the records that it already contains. You do this with an UPDATE statement. With an UPDATE statement, you can change a single row in a table, set of rows that share one mor more characteristics, or all the rows in the table.
+
+___
+##### Syntax. UPDATE statement
+
+```sql
+update table_name
+    set column_1  = expression_1
+        ,column_2 = expression_2
+        ,...
+        ,column_n = expression_n
+    [where predicates]
+;
+```
+
+- the SET clause specifies which columns will get new values and what those new values will be
+- the optional WHERE clause specifies which rows the update applies to.
+___
+
+Now suppose that the cost of bike helmets increases to \$22:
+
+```sql
+update product
+    set cost = 22.00
+    where name = "Bike helmet"
+;
+```
+
+> Tip. Because there is only one such row, only one is changed. If there is a possibility that more than one product might have the same name, you might erroneously update a row tha you did not intend, along with the one that you did. To avoid this problem, assuming you know the primary key PRODUCTID of the item you want to change, you should use the PRODUCTID in the WHERE clause:
+
+```sql
+update product
+    set cost = 22.00
+    where productID = 1664
+;
+```
+
+You may want to update a select group of rows in a table. to do that, you specify a condition in the WHERE clause of your update, that applies to the rows you want to update and only the rows you want to update. E.g. management decides that the Helmets category should be renamed Headgear, to include hats and bandanas:
+
+```sql
+update product
+    set category = 'Headgear'
+    where product.category = 'Helmets'
+;
+```
+
+Now suppose management decides it would be more efficient to lump headgear and gloves together into a single category named Accessories.
+
+```sql
+update product
+    set category = 'Accessories'
+    where product.category = 'Headgear' or product.category = 'Gloves'
+;
+```
+
+The decision is made that the company is actually in the active-wear business.
+
+```sql
+update product
+    set category = 'Active-wear'
+;
+```
+
+### 5.2.4 DELETING DATA FROM A TABLE
+The larger you database gets, the slower retrievals become. If much of the data consists of rows that you'll never need to access again, it makes sense to get rid of it. 
+
+With SQL this is easy to do. First decide wheether you need to archive the dat taht you are about to delete, and save it in that location. After that is taken care of, deletion can be as simply as:
+
+```sql
+delete from transaction
+    where transaction.transdate < '2019-01-01'
+;
+```
+
+### 5.2.5 UPDATING VIEWS DOES NOT MAKE SENSE
+If you want to update a view, updating the underlying table will accomplish your intent and avoid problems in the process. Consider a view that draws salary and commission data from the SALESPERSON table:
+
+```sql
+create view totalpay(employeeName ,pay) as
+    select salesperson.employeeName
+            ,salesperson.salary + salesperson.commission as pay     (10)
+    from salesperson
+;
+```
+
+The virtual PAY column is created by additn the values in the SALARY and COMMISSIONS columns in the SALESPERSON table (10). This is fine as long as you do not ever need to update the virtual PAY column like this:
+
+```sql
+update totalpay 
+    set pay = pay + 100
+;
+```
+
+the data in the TOTALPAY view is not stored as such on the system. It is stored in the SALESPERSON table and the SALESPERSON table does not have a PAY column.
+
+In this case, you do not really want to update PAY. You probably want to update SALARY since COMMISSION is based on actual sales. 
+
+Another source of potentialproblems can be views that draw data from more than one table. If you try to update such a view, even if expressions are not involved, the database engine may get confused about which of the underlying tables to apply the update to.
+
+> N.B. The lesson here is that altough it is possible to update views, it is generally not a good practice to do so. Update the underlying tables instead, even if it causes you to make a few keystrokes.
+
+
+## 5.3 MAINTAINING SECURITY IN DCL
+DCL consists of statements that protect your data from misuse, misappropriation, corruption and destruction. 
+
+### 5.3.1 GRANTING ACCESS PRIVILEGES
+Most organizations have several different kinds of data with several different levels of sensitivity.
+
+You have complete control over who has access to the various elements of a database, as well as what level of access they have, by using the GRANT statement which gives you a fine-grained ability to grant specific privileges to specific individuals to well-defined groups of individuals.
+
+```sql
+grant select on pricelist to public;
+```
+
+### 5.3.2 REVOKING ACCESS PRIVILEGES
+The REVOKE statement does the job. Its syntax is almost indentical to the syntax of the GRANT statement. Only its action is reversed.
+
+```sql
+revoke select on pricelist from publc;
+```
+
+### 5.3.3 PRESERVING DATABASE INTEGRITY WITH TRANSACTIONS
+Two problems that can damage database integrity are
+
+- **System failures:** suppose you are performing a complex, multistep operation on a database when the system goes down. Some changes have been made to the database and others have not. After you get back on the air, the database is no longer in the condition it was in before you started your operation, and it is not yet in the condition you hoped to achieve at the end of your operation. It is in some unknown intermediate state that is most surely wrong.
+- **Interaction between users:** When two users of the database are operating on the same data at the same time, they can intefere with each other. This interference can slow them bown down or, even worse, the changes each makes to the database can get mixed up, resulting in incorrect data being stored. 
+
+The common solution to both these problems is to use transaction. A *transaction* is a unit of work that has both a beginning and an end. if a transaction is interrupted between the beginning andd th eend, after operation resumes, all the changes to the database made during the transaction are reversed in a ROLLBACK operation, returning the database to the condition it was in before the transaction started. Now the transaction can be repeated, assuming whatever caused the interruption can be corrected.
+
+Transactions can also help eliminate harmful interactions between simultaneous users. If one user has access to a resource, such as a row in a database table, other users cannot access that row until the first user's transaction has been completed with a COMMIT operation.
